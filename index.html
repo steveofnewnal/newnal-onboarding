@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>뉴날 컨텐츠 온보딩</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #e60023;
+      --primary-pressed: #cc001f;
+      --canvas: #ffffff;
+      --surface-soft: #fbfbf9;
+      --surface-card: #f6f6f3;
+      --secondary-bg: #e5e5e0;
+      --hairline: #dadad3;
+      --ink: #000000;
+      --body: #33332e;
+      --charcoal: #262622;
+      --mute: #62625b;
+      --ash: #91918c;
+      --stone: #c8c8c1;
+      --success-deep: #103c25;
+      --success-pale: #c7f0da;
+      --error: #9e0a0a;
+      --accent-purple: #6845ab;
+      --rounded-md: 16px;
+      --rounded-lg: 32px;
+      --font: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --sidebar-w: 320px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    body {
+      font-family: var(--font);
+      color: var(--body);
+      background: var(--surface-soft);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Dark Mode ── */
+    [data-theme="dark"] {
+      --primary: #ff3b5c;
+      --canvas: #1a1a1a;
+      --surface-soft: #141414;
+      --surface-card: #222222;
+      --secondary-bg: #2a2a2a;
+      --hairline: #333333;
+      --ink: #f0f0f0;
+      --body: #cccccc;
+      --charcoal: #e0e0e0;
+      --mute: #999999;
+      --ash: #666666;
+      --stone: #555555;
+      --success-deep: #4ade80;
+      --success-pale: rgba(74,222,128,0.12);
+      --error: #f87171;
+    }
+    [data-theme="dark"] .gnb {
+      background: rgba(26,26,26,0.94);
+    }
+    [data-theme="dark"] .gnb a.active {
+      background: rgba(255,59,92,0.1);
+    }
+    [data-theme="dark"] .hero {
+      background: #0d0d0d;
+    }
+    [data-theme="dark"] .hero p { color: var(--mute); }
+    [data-theme="dark"] .sidebar .callout-mini.warn {
+      background: rgba(255,59,92,0.08);
+    }
+    [data-theme="dark"] .carousel-btn svg { stroke: rgba(255,255,255,0.9); }
+    [data-theme="dark"] .dodont-card.do-card { background: rgba(74,222,128,0.1); }
+    [data-theme="dark"] .dodont-card.dont-card { background: rgba(248,113,113,0.1); }
+    [data-theme="dark"] .ref-bar { background: #0d0d0d; }
+    [data-theme="dark"] .shot-img {
+      background: linear-gradient(110deg, #2a2a2a 30%, #333 50%, #2a2a2a 70%);
+      background-size: 200% 100%;
+    }
+    [data-theme="dark"] .shot-placeholder svg { stroke: var(--ash); }
+    [data-theme="dark"] .sidebar a.ext-link {
+      background: var(--primary); color: #fff;
+    }
+    [data-theme="dark"] .sidebar a.ext-link:hover {
+      background: var(--primary);
+    }
+
+    /* ── GNB ── */
+    .gnb {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+      height: 56px;
+    }
+    .gnb-inner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      height: 100%; padding: 0 16px;
+    }
+    .gnb-spacer { }
+    .gnb-nav {
+      display: flex; align-items: center; justify-content: center;
+      gap: 4px;
+    }
+    .gnb-actions {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 6px;
+    }
+    .gnb a {
+      text-decoration: none; color: var(--mute);
+      font-size: 13px; font-weight: 600;
+      padding: 7px 14px; border-radius: 9999px;
+      transition: all 0.2s; white-space: nowrap;
+    }
+    .gnb a:hover { color: var(--ink); background: var(--surface-card); }
+    .gnb a.active { color: var(--primary); background: rgba(230,0,35,0.06); }
+
+    /* GNB icon buttons */
+    .gnb-icon-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: none; background: var(--surface-card);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .gnb-icon-btn:hover { background: var(--secondary-bg); }
+    .gnb-icon-btn svg {
+      width: 18px; height: 18px;
+      stroke: var(--mute); fill: none;
+      stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .gnb-icon-btn:hover svg { stroke: var(--ink); }
+
+    /* ── Fullscreen Slideshow ── */
+    .slideshow-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 1000;
+      background: var(--canvas);
+      flex-direction: column;
+    }
+    .slideshow-overlay.active { display: flex; }
+
+    .slideshow-topbar {
+      height: 48px; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+    .slideshow-counter {
+      font-size: 13px; font-weight: 600; color: var(--mute);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .slideshow-counter .counter-num {
+      color: var(--primary); font-weight: 700;
+    }
+    .slideshow-counter .counter-sep {
+      color: var(--stone); font-size: 11px;
+    }
+    .slideshow-counter .counter-title {
+      color: var(--ink); font-weight: 600;
+    }
+    .slideshow-close {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: none; background: var(--surface-card);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .slideshow-close:hover { background: var(--secondary-bg); }
+    .slideshow-close svg {
+      width: 18px; height: 18px;
+      stroke: var(--mute); fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .slideshow-body {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+      padding: 32px;
+    }
+    .slideshow-slide {
+      display: none;
+      width: 100%; max-width: 1600px;
+      max-height: 100%;
+      animation: slideFadeIn 0.3s ease;
+    }
+    .slideshow-slide.active { display: flex; }
+    .slideshow-slide .slide-layout {
+      display: grid;
+      grid-template-columns: 30% 1fr;
+      gap: 40px;
+      max-height: calc(100vh - 120px);
+      width: 100%;
+      align-items: start;
+    }
+    .slideshow-slide .slide-sidebar {
+      padding: 20px 0;
+    }
+    .slideshow-slide .slide-sidebar .section-num {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      color: var(--primary); letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .slideshow-slide .slide-sidebar h2 {
+      font-size: 24px; font-weight: 700; color: var(--ink);
+      letter-spacing: -0.5px; line-height: 1.25; margin-bottom: 16px;
+    }
+    .slideshow-slide .slide-sidebar p {
+      font-size: 15px; color: var(--mute); line-height: 1.6;
+    }
+    .slideshow-slide .slide-main {
+      background: var(--surface-card);
+      border-radius: var(--rounded-md);
+      overflow: hidden;
+    }
+    .slideshow-slide .slide-main .shot-img {
+      aspect-ratio: 16 / 9;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .slideshow-nav {
+      position: absolute; top: 50%;
+      transform: translateY(-50%);
+      width: 44px; height: 44px;
+      border-radius: 50%; border: none;
+      background: var(--surface-card);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+      z-index: 10;
+    }
+    .slideshow-nav:hover { background: var(--secondary-bg); }
+    .slideshow-nav:disabled { opacity: 0.3; pointer-events: none; }
+    .slideshow-nav svg {
+      width: 22px; height: 22px;
+      stroke: var(--ink); fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .slideshow-nav.prev { left: 20px; }
+    .slideshow-nav.next { right: 20px; }
+
+    .slideshow-progress {
+      height: 3px; background: var(--hairline);
+      flex-shrink: 0;
+    }
+    .slideshow-progress-bar {
+      height: 100%; background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    /* ── Layout ── */
+    .page { padding-top: 56px; }
+
+    /* ── Hero ── */
+    .hero {
+      background: var(--charcoal); color: #fff;
+      padding: 80px 40px 72px; text-align: center;
+    }
+    .hero-badge {
+      display: inline-block; background: var(--primary); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 5px 14px;
+      border-radius: 9999px; margin-bottom: 20px; letter-spacing: 1px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.5vw, 48px); font-weight: 700;
+      line-height: 1.15; letter-spacing: -1px; margin-bottom: 16px;
+    }
+    .hero p { font-size: 16px; color: var(--stone); max-width: 800px; margin: 0 auto; line-height: 1.6; }
+
+    /* ── Chapter ── */
+    .chapter {
+      display: grid; grid-template-columns: var(--sidebar-w) 1fr;
+      min-height: 100vh; border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+    }
+    .chapter:nth-child(even) { background: var(--surface-soft); }
+
+    /* Sidebar */
+    .sidebar { padding: 48px 32px; border-right: 1px solid var(--hairline); }
+    .sidebar-sticky { position: sticky; top: 104px; }
+    .sidebar .section-num {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      color: var(--primary); letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .sidebar h2 {
+      font-size: 22px; font-weight: 700; color: var(--ink);
+      letter-spacing: -0.5px; line-height: 1.25; margin-bottom: 20px;
+    }
+    .sidebar p { font-size: 14px; color: var(--mute); line-height: 1.6; margin-bottom: 12px; }
+    .sidebar ul, .sidebar ol { padding-left: 18px; margin-bottom: 16px; }
+    .sidebar li { font-size: 14px; color: var(--body); line-height: 1.6; margin-bottom: 6px; }
+    .sidebar li strong { color: var(--ink); }
+    .sidebar .callout-mini {
+      background: var(--surface-card); border-radius: 12px;
+      padding: 14px 16px; font-size: 13px; color: var(--body);
+      line-height: 1.5; margin-top: 16px;
+    }
+    .sidebar .callout-mini.warn {
+      background: #fff3f0;
+    }
+    .sidebar .callout-mini strong { color: var(--ink); }
+    .sidebar a.ext-link {
+      display: inline-block; margin-top: 8px; font-size: 13px;
+      font-weight: 600; color: var(--canvas); text-decoration: none;
+      background: var(--charcoal); padding: 9px 18px;
+      border-radius: 9999px; transition: background 0.2s;
+    }
+    .sidebar a.ext-link:hover { background: var(--ink); text-decoration: none; }
+
+    /* Main content area */
+    .main-area {
+      padding: 48px 40px 48px 40px;
+      display: flex; flex-direction: column;
+      justify-content: flex-start;
+      align-self: start;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* ── Carousel ── */
+    .carousel {
+      position: relative;
+      background: var(--surface-card);
+      border-radius: var(--rounded-md);
+      overflow: hidden;
+      width: 100%;
+    }
+    .carousel-track {
+      display: flex;
+      transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .carousel-slide {
+      flex: 0 0 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    /* Screenshot image */
+    .shot-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ash); font-size: 14px; font-weight: 500;
+      position: relative; overflow: hidden;
+      background: var(--surface-card);
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .shot-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .shot-placeholder {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .shot-placeholder svg {
+      width: 40px; height: 40px; stroke: var(--stone); fill: none; stroke-width: 1.5;
+    }
+
+    /* Description */
+    .shot-desc { padding: 20px 24px; }
+    .shot-desc h4 {
+      font-size: 17px; font-weight: 700; color: var(--ink);
+      margin-bottom: 8px; letter-spacing: -0.3px;
+    }
+    .shot-desc p { font-size: 14px; color: var(--mute); line-height: 1.6; }
+    .shot-tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 9999px; margin-bottom: 8px;
+    }
+    .shot-tag-a { background: rgba(230,0,35,0.08); color: var(--primary); }
+    .shot-tag-b { background: rgba(104,69,171,0.1); color: var(--accent-purple); }
+    .shot-tag-do { background: var(--success-pale); color: var(--success-deep); }
+    .shot-tag-dont { background: #fde8e8; color: var(--error); }
+    .shot-tag-step { background: var(--secondary-bg); color: var(--charcoal); }
+
+    /* Chevron buttons — minimal, hover-only */
+    .carousel-btn {
+      position: absolute;
+      top: 50%; transform: translateY(-50%); height: auto;
+      width: 48px;
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none; cursor: pointer;
+      z-index: 10; padding: 0;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .carousel:hover .carousel-btn { opacity: 1; }
+    .carousel-btn:disabled { opacity: 0 !important; pointer-events: none; }
+    .carousel-btn-prev { left: 8px; }
+    .carousel-btn-next { right: 8px; }
+    .carousel-btn svg {
+      width: 36px; height: 36px;
+      stroke: rgba(255,255,255,0.9); fill: none; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round;
+      filter: drop-shadow(0 1px 4px rgba(0,0,0,0.4));
+      transition: stroke 0.2s;
+    }
+    .carousel-btn:hover svg { stroke: #fff; }
+
+    /* Dots — top-right of shot-img area */
+    .carousel-dots {
+      position: absolute;
+      top: 14px; right: 20px;
+      display: flex; gap: 6px;
+      z-index: 5;
+    }
+    .carousel-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(0,0,0,0.2); border: 1px solid rgba(0,0,0,0.1); padding: 0;
+      cursor: pointer; transition: all 0.25s;
+    }
+    .carousel-dot.active { background: var(--primary); border-color: var(--primary); }
+    [data-theme="dark"] .carousel-dot { background: rgba(255,255,255,0.35); border-color: transparent; }
+    [data-theme="dark"] .carousel-dot.active { background: #fff; }
+
+    /* Hide carousel controls for single-slide */
+    .carousel[data-count="1"] .carousel-btn,
+    .carousel[data-count="1"] .carousel-dots { display: none; }
+
+    /* ── Do/Don't ── */
+    .dodont-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .dodont-card { border-radius: var(--rounded-md); padding: 28px; }
+    .dodont-card.do-card { background: var(--success-pale); }
+    .dodont-card.dont-card { background: #fde8e8; }
+    .dodont-card .dodont-header {
+      display: flex; align-items: center; gap: 8px;
+      padding-bottom: 14px; margin-bottom: 14px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .dodont-card .dodont-header svg {
+      width: 20px; height: 20px; flex-shrink: 0;
+      stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .do-card .dodont-header svg { stroke: var(--success-deep); }
+    .dont-card .dodont-header svg { stroke: var(--error); }
+    .dodont-card .dodont-header span {
+      font-size: 15px; font-weight: 700;
+    }
+    .do-card .dodont-header span { color: var(--success-deep); }
+    .dont-card .dodont-header span { color: var(--error); }
+    .dodont-card ul { list-style: none; padding: 0; }
+    .dodont-card li {
+      font-size: 13px; line-height: 1.5;
+      padding: 8px 0 8px 22px; position: relative; color: var(--body);
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    .dodont-card li:last-child { border-bottom: none; }
+    .do-card li::before { content: '✓'; position: absolute; left: 0; font-weight: 700; color: var(--success-deep); }
+    .dont-card li::before { content: '✗'; position: absolute; left: 0; font-weight: 700; color: var(--error); }
+    .dodont-card li strong { display: block; color: var(--ink); font-weight: 600; }
+
+    /* Structure cards */
+    .structure-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .struct-card {
+      background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: var(--rounded-md); padding: 24px; text-align: center;
+    }
+    .struct-card .emoji { font-size: 32px; margin-bottom: 12px; }
+    .struct-card h4 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .struct-card p { font-size: 13px; color: var(--mute); line-height: 1.5; }
+    .struct-card .badge {
+      display: inline-block; margin-top: 10px; font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 9999px;
+      background: var(--secondary-bg); color: var(--charcoal);
+    }
+
+    /* ── Interactive Steps (Section 5) ── */
+    .steps-viewer {
+      background: var(--surface-card);
+      border-radius: var(--rounded-md);
+      overflow: hidden;
+    }
+    /* Horizontal stepper bar */
+    .steps-progress {
+      display: flex; align-items: center;
+      padding: 28px 32px 20px;
+      gap: 0;
+    }
+    .step-node {
+      display: flex; flex-direction: column; align-items: center;
+      cursor: pointer; border: none; background: none; padding: 0;
+      position: relative; z-index: 1;
+    }
+    .step-node .step-circle {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      background: var(--secondary-bg); color: var(--stone);
+      border: 2px solid var(--hairline);
+      transition: all 0.3s;
+    }
+    .step-node.active .step-circle {
+      background: var(--primary); color: #fff;
+      border-color: var(--primary);
+    }
+    .step-node.done .step-circle {
+      background: var(--primary); color: #fff;
+      border-color: var(--primary);
+      opacity: 0.5;
+    }
+    .step-node .step-label {
+      font-size: 11px; font-weight: 500; color: var(--stone);
+      margin-top: 8px; white-space: nowrap;
+      transition: all 0.3s;
+    }
+    .step-node.active .step-label {
+      color: var(--ink); font-weight: 700;
+    }
+    .step-line {
+      flex: 1; height: 2px;
+      background: var(--hairline);
+      margin: 0 -2px;
+      margin-bottom: 20px;
+      transition: background 0.3s;
+    }
+    .step-line.done {
+      background: var(--primary); opacity: 0.4;
+    }
+    /* Step content */
+    .steps-content {
+      padding: 8px 40px 36px;
+    }
+    .step-panel {
+      display: none;
+      flex-direction: column; gap: 20px;
+      animation: slideFadeIn 0.3s ease;
+    }
+    .step-panel.active { display: flex; }
+    .step-panel .step-header {
+      text-align: center;
+    }
+    .step-panel .step-header .step-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 10px; border-radius: 9999px;
+      background: rgba(230,0,35,0.08); color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .step-panel .step-header h3 {
+      font-size: 22px; font-weight: 700; color: var(--ink);
+      letter-spacing: -0.3px; margin-bottom: 8px;
+    }
+    .step-panel .step-header p {
+      font-size: 14px; color: var(--mute); line-height: 1.6;
+      max-width: 540px; margin: 0 auto;
+    }
+    .step-panel .step-visual {
+      background: var(--secondary-bg);
+      border-radius: 12px;
+      padding: 40px;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 180px;
+    }
+    .step-panel .step-visual .step-icon-large {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      color: var(--stone); font-size: 14px; font-weight: 500;
+    }
+    .step-panel .step-visual .step-icon-large svg {
+      width: 48px; height: 48px;
+      stroke: var(--primary); fill: none; stroke-width: 1.5;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    /* Step nav buttons */
+    .step-nav-btns {
+      display: flex; justify-content: center; gap: 12px;
+      padding-top: 8px;
+    }
+    .step-nav-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 10px 24px; border-radius: 9999px;
+      font-size: 13px; font-weight: 600;
+      border: 1px solid var(--hairline);
+      background: var(--canvas); color: var(--body);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .step-nav-btn:hover { background: var(--secondary-bg); }
+    .step-nav-btn:disabled { opacity: 0.3; pointer-events: none; }
+    .step-nav-btn svg {
+      width: 16px; height: 16px; stroke: currentColor;
+      fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .step-nav-btn.primary {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .step-nav-btn.primary:hover { opacity: 0.9; }
+
+    /* Footer */
+    .ref-bar { background: var(--charcoal); color: var(--canvas); padding: 40px 24px; text-align: center; }
+    .ref-bar h3 { color: #fff; font-size: 18px; margin-bottom: 16px; }
+    .ref-links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .ref-links a {
+      display: inline-block; padding: 9px 18px;
+      background: rgba(255,255,255,0.1); color: #fff;
+      text-decoration: none; border-radius: 9999px;
+      font-size: 13px; font-weight: 600; transition: background 0.2s;
+    }
+    .ref-links a:hover { background: rgba(255,255,255,0.2); }
+
+    /* Responsive */
+    @media (max-width: 900px) { :root { --sidebar-w: 260px; } }
+    @media (max-width: 720px) {
+      .chapter { grid-template-columns: 1fr; min-height: auto; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--hairline); padding: 32px 24px; }
+      .sidebar-sticky { position: static; }
+      .main-area { padding: 32px 24px; }
+      .dodont-inline { grid-template-columns: 1fr; }
+      .structure-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- GNB -->
+<nav class="gnb">
+  <div class="gnb-inner">
+    <div class="gnb-spacer"></div>
+    <div class="gnb-nav">
+      <a href="#what">뉴날컨텐츠</a>
+      <a href="#structure">컨텐츠 구성</a>
+      <a href="#how">만드는 방법</a>
+      <a href="#guide">가이드</a>
+      <a href="#process">제작 프로세스</a>
+    </div>
+    <div class="gnb-actions">
+      <!-- Dark/Light toggle -->
+      <button class="gnb-icon-btn" id="themeToggle" title="다크/라이트 모드 전환">
+        <!-- Heroicons: sun (light mode visible) -->
+        <svg id="iconSun" viewBox="0 0 24 24" style="display:none;"><path d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>
+        <!-- Heroicons: moon (dark mode visible) -->
+        <svg id="iconMoon" viewBox="0 0 24 24"><path d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
+      </button>
+      <!-- Fullscreen slideshow -->
+      <button class="gnb-icon-btn" id="slideshowBtn" title="전체보기 (슬라이드쇼)">
+        <!-- Heroicons: arrows-pointing-out -->
+        <svg viewBox="0 0 24 24"><path d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-badge">ONBOARDING</div>
+    <h1>신규 기획자를 위한 뉴날 컨텐츠 온보딩</h1>
+    <p>개인데이터의 다양한 활용 모습과 에이전트의 동작을 보여주는 컨텐츠를 기획하는 방법을 안내합니다.</p>
+  </header>
+
+  <!-- ═══ Chapter 1 ═══ -->
+  <div class="chapter" id="what">
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <span class="section-num">01</span>
+        <h2>뉴날(Newnal) 컨텐츠란?</h2>
+        <p>개인데이터의 다양한 활용 모습과, 적용된 에이전트의 동작을 보여주는 컨텐츠입니다.</p>
+        <div class="callout-mini">
+          <svg style="display:inline-block;width:16px;height:16px;vertical-align:-2px;stroke:var(--charcoal);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:4px;" viewBox="0 0 24 24"><path d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
+          "내가 개인데이터를 A라고 넣었더니, A가 반영된 컨텐츠가 나오는구나!"
+        </div>
+        <p style="margin-top:20px; font-weight:600; color:var(--ink);">컨텐츠의 목적</p>
+        <ol>
+          <li><strong>개인화 경험 제공</strong> — 개인데이터가 반영된 컨텐츠를 직접 경험</li>
+          <li><strong>행동 유도</strong> — 공유, 구매 등 자연스러운 행동 이끌어내기</li>
+        </ol>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="carousel" data-count="2">
+        <!-- Prev -->
+        <button class="carousel-btn carousel-btn-prev" disabled>
+            <svg viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        </button>
+        <button class="carousel-btn carousel-btn-next">
+            <svg viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        </button>
+
+        <div class="carousel-track">
+          <!-- Slide 1 -->
+          <div class="carousel-slide">
+            <div class="shot-img">
+              <img src="src/section_1/1.jpg" alt="컨텐츠 미리보기">
+            </div>
+          </div>
+          <!-- Slide 2 -->
+          <div class="carousel-slide">
+            <div class="shot-img">
+              <img src="src/section_1/2.jpg" alt="컨텐츠 방향성 예시">
+            </div>
+          </div>
+        </div>
+        <div class="carousel-dots">
+          <button class="carousel-dot active"></button>
+          <button class="carousel-dot"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Chapter 2 ═══ -->
+  <div class="chapter" id="structure">
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <span class="section-num">02</span>
+        <h2>컨텐츠의 구성</h2>
+        <p>뉴날 컨텐츠는 3가지 요소로 구성됩니다.</p>
+        <ul style="list-style:none; padding:0;">
+          <li style="margin-bottom:10px;"><strong>① 메타서클</strong> — Agent가 유저에게 말 거는 파트</li>
+          <li style="margin-bottom:10px;"><strong>② 컨텐츠 상세</strong> — Detail Page</li>
+          <li><strong>③ 인터랙션</strong> — 행동 유도 요소</li>
+        </ul>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="structure-row">
+        <div class="struct-card">
+          <div class="emoji"><svg viewBox="0 0 24 24" style="width:36px;height:36px;stroke:var(--primary);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;"><path d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 0 1 1.037-.443 48.282 48.282 0 0 0 5.399-.49c1.583-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg></div>
+          <h4>① 메타서클</h4>
+          <p>매력적인 Hook + 개인데이터 반영 제안</p>
+          <div class="badge">Text + Image/Video + TTS</div>
+        </div>
+        <div class="struct-card">
+          <div class="emoji"><svg viewBox="0 0 24 24" style="width:36px;height:36px;stroke:var(--primary);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg></div>
+          <h4>② 컨텐츠 상세</h4>
+          <p>사용자가 진입하는 상세 페이지</p>
+          <div class="badge">Detail Page</div>
+        </div>
+        <div class="struct-card">
+          <div class="emoji"><svg viewBox="0 0 24 24" style="width:36px;height:36px;stroke:var(--primary);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;"><path d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.834.166-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243-1.59-1.59"/></svg></div>
+          <h4>③ 인터랙션</h4>
+          <p>반응 · 행동 유도 요소</p>
+          <div class="badge">Action / Feedback</div>
+        </div>
+      </div>
+
+      <div class="carousel" data-count="3">
+        <button class="carousel-btn carousel-btn-prev" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        </button>
+        <button class="carousel-btn carousel-btn-next">
+          <svg viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        </button>
+        <div class="carousel-track">
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_2/1.jpg" alt="메타서클 UI"></div>
+          </div>
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_2/2.jpg" alt="컨텐츠 상세"></div>
+          </div>
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_2/3.jpg" alt="인터랙션"></div>
+          </div>
+        </div>
+        <div class="carousel-dots">
+          <button class="carousel-dot active"></button>
+          <button class="carousel-dot"></button>
+          <button class="carousel-dot"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- ═══ Chapter 3 ═══ -->
+  <div class="chapter" id="how">
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <span class="section-num">03</span>
+        <h2>뉴날 컨텐츠 만드는 방법</h2>
+        <p>두 가지 방법으로 컨텐츠를 제작할 수 있습니다.</p>
+        <ul style="list-style:none; padding:0;">
+          <li style="margin-bottom:12px;">
+            <strong style="color:var(--primary);">A. 에이전트 어드민</strong><br>
+            어드민 페이지에서 직접 생성·관리
+          </li>
+          <li>
+            <strong style="color:var(--accent-purple);">B. Human-In-The-Loop</strong><br>
+            직접 영상을 만들어 업로드
+          </li>
+        </ul>
+        <a class="ext-link" href="https://admin.stg.newnal.com/" target="_blank">admin.stg.newnal.com →</a>
+        <div class="callout-mini warn" style="margin-top:20px;">
+          <svg style="display:inline-block;width:16px;height:16px;vertical-align:-2px;stroke:var(--primary);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:4px;" viewBox="0 0 24 24"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+          모든 영상/이미지 컨텐츠는 마지막에 <strong>Newnal Credentials(워터마크)</strong>를 붙여서 배포해야 합니다.
+        </div>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="carousel" data-count="3">
+        <button class="carousel-btn carousel-btn-prev" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        </button>
+        <button class="carousel-btn carousel-btn-next">
+          <svg viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        </button>
+        <div class="carousel-track">
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_3/1.jpg" alt="에이전트 어드민 페이지"></div>
+          </div>
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_3/2.jpg" alt="Human-In-The-Loop 업로드"></div>
+          </div>
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_3/3.jpg" alt="Newnal Credentials 부착"></div>
+          </div>
+        </div>
+        <div class="carousel-dots">
+          <button class="carousel-dot active"></button>
+          <button class="carousel-dot"></button>
+          <button class="carousel-dot"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Chapter 4 ═══ -->
+  <div class="chapter" id="guide">
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <span class="section-num">04</span>
+        <h2>뉴날 컨텐츠 가이드</h2>
+        <p>뉴날 컨텐츠를 기획할 때 반드시 지켜야 할 원칙과 피해야 할 사항입니다.</p>
+        <p style="margin-top:16px; font-weight:600; color:var(--ink);">Good Cases</p>
+        <p>레퍼런스 DB에서 좋은 사례를 확인하세요.</p>
+        <a class="ext-link" href="https://docs.google.com/spreadsheets/d/1N37X4i5wWoqib6aydmpA3s9quqWHXhHHkljGF0GR1hc/edit?usp=sharing" target="_blank">Good Cases DB 보기 →</a>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="dodont-inline">
+        <div class="dodont-card do-card">
+          <div class="dodont-header">
+            <!-- Heroicons: check-circle -->
+            <svg viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            <span>Do</span>
+          </div>
+          <ul>
+            <li><strong>나 중심</strong>컨텐츠의 주인공은 항상 '나(유저)'</li>
+            <li><strong>희소성 있는 소재</strong>쉽게 접하기 어려운, 차별화된 소재 선택</li>
+            <li><strong>의외성 · 재치</strong>의외성 혹은 재치 있는 표현방식</li>
+            <li><strong>유머러스</strong>유머가 담긴 톤</li>
+            <li><strong>엉뚱하지만 Make Sense</strong>엉뚱한 발상이지만, 말이 되게</li>
+            <li><strong>충분한 전달력</strong>상황 · 내용 · 메시지가 충분히 전달되도록</li>
+          </ul>
+        </div>
+        <div class="dodont-card dont-card">
+          <div class="dodont-header">
+            <!-- Heroicons: x-circle -->
+            <svg viewBox="0 0 24 24"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            <span>Don't</span>
+          </div>
+          <ul>
+            <li><strong>배경 &gt; 나</strong>나보다 배경이나 다른 요소가 더 크게 보이면 안 됨</li>
+            <li><strong>도파민 자극 위주</strong>뻔하거나, 시중에 있는 도파민 자극 위주 지양</li>
+            <li><strong>너무 Broad</strong>개인데이터 차별화가 느껴지지 않을 정도로 광범위하면 안 됨</li>
+            <li><strong>너무 단순하거나 복잡</strong>단순 모션만 또는 메시지에만 몰두된 장면 피할 것</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="carousel" data-count="1">
+        <button class="carousel-btn carousel-btn-prev" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        </button>
+        <button class="carousel-btn carousel-btn-next">
+          <svg viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        </button>
+        <div class="carousel-track">
+          <div class="carousel-slide">
+            <div class="shot-img"><img src="src/section_4/1.jpg" alt="Good Case 예시"></div>
+          </div>
+        </div>
+        <div class="carousel-dots">
+          <button class="carousel-dot active"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Chapter 5 ═══ -->
+  <div class="chapter" id="process">
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <span class="section-num">05</span>
+        <h2>컨텐츠 제작 프로세스</h2>
+        <p>Image / Video 컨텐츠 기준 6단계 워크플로우입니다.</p>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="steps-viewer">
+        <div class="steps-progress">
+          <button class="step-node active" data-step="0">
+            <div class="step-circle">1</div>
+            <span class="step-label">캘린더 확인</span>
+          </button>
+          <div class="step-line"></div>
+          <button class="step-node" data-step="1">
+            <div class="step-circle">2</div>
+            <span class="step-label">기획</span>
+          </button>
+          <div class="step-line"></div>
+          <button class="step-node" data-step="2">
+            <div class="step-circle">3</div>
+            <span class="step-label">프롬프트</span>
+          </button>
+          <div class="step-line"></div>
+          <button class="step-node" data-step="3">
+            <div class="step-circle">4</div>
+            <span class="step-label">제작</span>
+          </button>
+          <div class="step-line"></div>
+          <button class="step-node" data-step="4">
+            <div class="step-circle">5</div>
+            <span class="step-label">인증서</span>
+          </button>
+          <div class="step-line"></div>
+          <button class="step-node" data-step="5">
+            <div class="step-circle">6</div>
+            <span class="step-label">발송 등록</span>
+          </button>
+        </div>
+        <div class="steps-content">
+          <!-- Step 1 -->
+          <div class="step-panel active" data-step="0">
+            <div class="step-header">
+              <div class="step-badge">STEP 1</div>
+              <h3>캘린더 확인</h3>
+              <p>자신의 그룹에게 보낼 컨텐츠를 캘린더에서 확인합니다. 캘린더에 맞게 어떤 컨텐츠를 기획할지 파악하는 단계입니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+                <span>캘린더에서 그룹별 컨텐츠 스케줄 확인</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 2 -->
+          <div class="step-panel" data-step="1">
+            <div class="step-header">
+              <div class="step-badge">STEP 2</div>
+              <h3>기획 (스토리라인 짜기)</h3>
+              <p>컨텐츠의 스토리라인을 기획합니다. Do/Don't 가이드를 참고하여 뉴날의 방향성에 맞는 기획을 작성합니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
+                <span>스토리라인 기획 및 구성</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 3 -->
+          <div class="step-panel" data-step="2">
+            <div class="step-header">
+              <div class="step-badge">STEP 3</div>
+              <h3>프롬프트 매니징</h3>
+              <p>기획한 대로 프롬프트를 작성하고, 수정 및 테스트를 반복합니다. 원하는 결과물이 나올 때까지 조정합니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"/></svg>
+                <span>프롬프트 작성 · 수정 · 테스트</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 4 -->
+          <div class="step-panel" data-step="3">
+            <div class="step-header">
+              <div class="step-badge">STEP 4</div>
+              <h3>컨텐츠 제작</h3>
+              <p>어드민 페이지 또는 Human-In-The-Loop 방식으로 실제 컨텐츠를 제작합니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+                <span>어드민 / HITL로 컨텐츠 제작</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 5 -->
+          <div class="step-panel" data-step="4">
+            <div class="step-header">
+              <div class="step-badge">STEP 5</div>
+              <h3>뉴날 인증서 부착</h3>
+              <p>어드민 페이지에서 뉴날 인증서(워터마크)를 컨텐츠에 부착합니다. 모든 배포 컨텐츠에 필수입니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                <span>Newnal Credentials 워터마크 부착</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 6 -->
+          <div class="step-panel" data-step="5">
+            <div class="step-header">
+              <div class="step-badge">STEP 6</div>
+              <h3>발송 대기 등록</h3>
+              <p>메타서클을 등록하고, 발송 대기 상태를 마칩니다. 등록 후 스케줄에 맞춰 유저에게 전달됩니다.</p>
+            </div>
+            <div class="step-visual">
+              <div class="step-icon-large">
+                <svg viewBox="0 0 24 24"><path d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"/></svg>
+                <span>메타서클 등록 및 발송 대기</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- Footer -->
+<div class="ref-bar">
+  <h3>참고 자료</h3>
+  <div class="ref-links">
+    <a href="https://admin.stg.newnal.com/" target="_blank">에이전트 어드민</a>
+    <a href="https://docs.google.com/spreadsheets/d/1N37X4i5wWoqib6aydmpA3s9quqWHXhHHkljGF0GR1hc/edit?usp=sharing" target="_blank">Good Cases DB</a>
+  </div>
+</div>
+
+<!-- Slideshow Overlay -->
+<div class="slideshow-overlay" id="slideshow">
+  <div class="slideshow-topbar">
+    <span class="slideshow-counter" id="slideCounter">1 / 5</span>
+    <button class="slideshow-close" id="slideshowClose" title="닫기 (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="slideshow-body">
+    <button class="slideshow-nav prev" id="slidePrev">
+      <svg viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+    </button>
+    <button class="slideshow-nav next" id="slideNext">
+      <svg viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+    </button>
+    <!-- Slides generated by JS -->
+  </div>
+  <div class="slideshow-progress"><div class="slideshow-progress-bar" id="slideProgress"></div></div>
+</div>
+
+<!-- Scripts -->
+<script>
+  // ── Carousel ──
+  document.querySelectorAll('.carousel').forEach(carousel => {
+    const track = carousel.querySelector('.carousel-track');
+    const slides = carousel.querySelectorAll('.carousel-slide');
+    const dots = carousel.querySelectorAll('.carousel-dot');
+    const prevBtn = carousel.querySelector('.carousel-btn-prev');
+    const nextBtn = carousel.querySelector('.carousel-btn-next');
+    let current = 0;
+    const total = slides.length;
+
+    // Position chevrons at vertical center of shot-img
+    function positionChevrons() {
+      const img = carousel.querySelector('.shot-img');
+      if (img) {
+        const center = img.offsetHeight / 2;
+        prevBtn.style.top = center + 'px';
+        nextBtn.style.top = center + 'px';
+      }
+    }
+    positionChevrons();
+    window.addEventListener('resize', positionChevrons);
+
+    function goTo(index) {
+      if (index < 0 || index >= total) return;
+      current = index;
+      track.style.transform = `translateX(-${current * 100}%)`;
+      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === total - 1;
+    }
+
+    prevBtn.addEventListener('click', () => goTo(current - 1));
+    nextBtn.addEventListener('click', () => goTo(current + 1));
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i)));
+
+    let startX = 0, diffX = 0;
+    track.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    track.addEventListener('touchmove', e => { diffX = e.touches[0].clientX - startX; }, { passive: true });
+    track.addEventListener('touchend', () => {
+      if (Math.abs(diffX) > 50) { diffX < 0 ? goTo(current + 1) : goTo(current - 1); }
+      diffX = 0;
+    });
+  });
+
+  // ── Interactive Steps (Section 5) ──
+  document.querySelectorAll('.steps-viewer').forEach(viewer => {
+    const nodes = viewer.querySelectorAll('.step-node');
+    const lines = viewer.querySelectorAll('.step-line');
+    const panels = viewer.querySelectorAll('.step-panel');
+
+    nodes.forEach(node => {
+      node.addEventListener('click', () => {
+        const step = +node.dataset.step;
+        nodes.forEach((n, i) => {
+          n.classList.remove('active', 'done');
+          if (i < step) n.classList.add('done');
+          else if (i === step) n.classList.add('active');
+        });
+        lines.forEach((l, i) => {
+          l.classList.toggle('done', i < step);
+        });
+        panels.forEach(p => p.classList.toggle('active', +p.dataset.step === step));
+      });
+    });
+  });
+
+  // ── Scroll Spy ──
+  const sections = document.querySelectorAll('.chapter[id]');
+  const navLinks = document.querySelectorAll('.gnb-nav a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.gnb-nav a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-60px 0px -50% 0px', threshold: 0 });
+  sections.forEach(s => observer.observe(s));
+
+  // ── Dark/Light Mode ──
+  const themeBtn = document.getElementById('themeToggle');
+  const iconSun = document.getElementById('iconSun');
+  const iconMoon = document.getElementById('iconMoon');
+
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    iconSun.style.display = theme === 'dark' ? 'block' : 'none';
+    iconMoon.style.display = theme === 'dark' ? 'none' : 'block';
+  }
+
+  themeBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    setTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  // Init theme
+  const saved = localStorage.getItem('theme') || 'light';
+  setTheme(saved);
+
+  // ── Fullscreen Slideshow ──
+  const slideshowOverlay = document.getElementById('slideshow');
+  const slideshowBody = slideshowOverlay.querySelector('.slideshow-body');
+  const slideCounter = document.getElementById('slideCounter');
+  const slideProgress = document.getElementById('slideProgress');
+  const slidePrev = document.getElementById('slidePrev');
+  const slideNext = document.getElementById('slideNext');
+  const slideshowBtn = document.getElementById('slideshowBtn');
+  const slideshowClose = document.getElementById('slideshowClose');
+
+  let slideData = [];
+  let slideMeta = []; // { num, title } per slide
+  let slideIdx = 0;
+
+  function buildSlides() {
+    slideData = [];
+    slideMeta = [];
+    // Remove old slides
+    slideshowBody.querySelectorAll('.slideshow-slide').forEach(s => s.remove());
+
+    // Cover slide from hero
+    const hero = document.querySelector('.hero');
+    if (hero) {
+      const coverDiv = document.createElement('div');
+      coverDiv.className = 'slideshow-slide';
+      coverDiv.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:calc(100vh - 160px); text-align:center; gap:20px;">
+          <div class="hero-badge">${hero.querySelector('.hero-badge')?.textContent || ''}</div>
+          <h1 style="font-size:42px; font-weight:800; color:var(--ink); letter-spacing:-1.5px;">${hero.querySelector('h1')?.textContent || ''}</h1>
+          <p style="font-size:17px; color:var(--mute); line-height:1.6;">${hero.querySelector('p')?.textContent || ''}</p>
+        </div>`;
+      slideData.push(coverDiv);
+      slideMeta.push({ num: '', title: '표지' });
+    }
+
+    // Get GNB titles for each chapter
+    const gnbTitles = {};
+    document.querySelectorAll('.gnb-nav a').forEach(a => {
+      gnbTitles[a.getAttribute('href').replace('#', '')] = a.textContent;
+    });
+
+    document.querySelectorAll('.chapter').forEach(chapter => {
+      const sidebar = chapter.querySelector('.sidebar-sticky');
+      const sectionNum = sidebar.querySelector('.section-num')?.textContent || '';
+      const title = sidebar.querySelector('h2')?.textContent || '';
+      const desc = sidebar.querySelector('p')?.textContent || '';
+      const chapterId = chapter.id;
+      const gnbTitle = gnbTitles[chapterId] || title;
+
+      // Each carousel slide becomes a slideshow slide
+      const carouselSlides = chapter.querySelectorAll('.carousel-slide');
+      if (carouselSlides.length === 0) {
+        const slide = createSlide(sectionNum, title, desc, null, chapter);
+        slideData.push(slide);
+        slideMeta.push({ num: sectionNum, title: gnbTitle });
+      }
+      carouselSlides.forEach(cs => {
+        const shotImg = cs.querySelector('.shot-img')?.innerHTML || '';
+        const shotDesc = cs.querySelector('.shot-desc')?.innerHTML || '';
+        const slide = createSlide(sectionNum, title, desc, { img: shotImg, desc: shotDesc });
+        slideData.push(slide);
+        slideMeta.push({ num: sectionNum, title: gnbTitle });
+      });
+    });
+
+    slideData.forEach(s => slideshowBody.insertBefore(s, slidePrev.nextSibling === slideNext ? slideNext : null));
+    // Re-insert nav buttons to be on top
+    slideshowBody.appendChild(slidePrev);
+    slideshowBody.appendChild(slideNext);
+  }
+
+  function createSlide(num, title, desc, shotData, chapterEl) {
+    const div = document.createElement('div');
+    div.className = 'slideshow-slide';
+
+    let mainContent = '';
+    if (shotData) {
+      mainContent = `
+        <div class="slide-main">
+          <div class="shot-img">${shotData.img}</div>
+          <div class="shot-desc">${shotData.desc}</div>
+        </div>`;
+    } else if (chapterEl) {
+      // Clone main area content (for dodont etc)
+      const mainArea = chapterEl.querySelector('.main-area');
+      const clone = mainArea.cloneNode(true);
+      // Remove carousels from clone
+      clone.querySelectorAll('.carousel').forEach(c => c.remove());
+      mainContent = `<div style="width:100%;">${clone.innerHTML}</div>`;
+    }
+
+    div.innerHTML = `
+      <div class="slide-layout">
+        <div class="slide-sidebar">
+          <span class="section-num">${num}</span>
+          <h2>${title}</h2>
+          <p>${desc}</p>
+        </div>
+        ${mainContent}
+      </div>`;
+    return div;
+  }
+
+  function showSlide(idx) {
+    slideIdx = Math.max(0, Math.min(idx, slideData.length - 1));
+    slideData.forEach((s, i) => s.classList.toggle('active', i === slideIdx));
+    const meta = slideMeta[slideIdx];
+    slideCounter.innerHTML = `<span class="counter-num">${meta.num}</span><span class="counter-sep">›</span><span class="counter-title">${meta.title}</span>`;
+    slideProgress.style.width = `${((slideIdx + 1) / slideData.length) * 100}%`;
+    slidePrev.disabled = slideIdx === 0;
+    slideNext.disabled = slideIdx === slideData.length - 1;
+  }
+
+  function openSlideshow() {
+    buildSlides();
+    slideshowOverlay.classList.add('active');
+    showSlide(0);
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSlideshow() {
+    slideshowOverlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  slideshowBtn.addEventListener('click', openSlideshow);
+  slideshowClose.addEventListener('click', closeSlideshow);
+  slidePrev.addEventListener('click', () => showSlide(slideIdx - 1));
+  slideNext.addEventListener('click', () => showSlide(slideIdx + 1));
+
+  document.addEventListener('keydown', e => {
+    if (!slideshowOverlay.classList.contains('active')) return;
+    if (e.key === 'Escape') closeSlideshow();
+    if (e.key === 'ArrowLeft') showSlide(slideIdx - 1);
+    if (e.key === 'ArrowRight') showSlide(slideIdx + 1);
+  });
+</script>
+
+</body>
+</html>
